@@ -2,8 +2,10 @@ import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useDialog } from "@/components/Dialog";
 
 export default function PlateCalculator({ onClose }) {
+    const { notify } = useDialog();
     const [weight, setWeight] = useState("");
     const [barWeight, setBarWeight] = useState("20");
     const [results, setResults] = useState([]);
@@ -48,7 +50,7 @@ export default function PlateCalculator({ onClose }) {
 
     const onCalculateClick = () => {
         if (!weight) {
-            alert("Please enter a target weight");
+            notify("Enter a target weight first.");
             return;
         }
         calculate(weight, barWeight);
@@ -65,7 +67,7 @@ export default function PlateCalculator({ onClose }) {
             <div className="bg-zinc-900 border border-zinc-700 p-6 rounded-2xl w-[90%] max-w-sm shadow-2xl relative" onClick={e => e.stopPropagation()}>
                 <div className="flex justify-between items-center mb-6">
                     <h3 className="text-xl font-bold text-white">Plate Calculator 🧮</h3>
-                    <Button variant="ghost" size="sm" onClick={onClose} className="text-zinc-400 hover:text-white">✕</Button>
+                    <Button variant="ghost" size="sm" onClick={onClose} aria-label="Close plate calculator" className="text-zinc-400 hover:text-white">✕</Button>
                 </div>
 
                 <div className="space-y-4">
@@ -73,6 +75,7 @@ export default function PlateCalculator({ onClose }) {
                         <div className="space-y-2 flex-1">
                             <Label>Target (kg)</Label>
                             <Input
+                              aria-label="Target weight in kilograms"
                                 type="number"
                                 value={weight}
                                 onChange={handleWeightChange}
@@ -85,6 +88,7 @@ export default function PlateCalculator({ onClose }) {
                         <div className="space-y-2 w-24">
                             <Label>Bar (kg)</Label>
                             <Input
+                              aria-label="Bar weight in kilograms"
                                 type="number"
                                 value={barWeight}
                                 onChange={handleBarChange}

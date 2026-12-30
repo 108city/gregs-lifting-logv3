@@ -1,5 +1,7 @@
 // src/tabs/ProgramTab.jsx
 import React, { useMemo, useState } from "react";
+import { localIso } from "@/lib/dates";
+import { useDialog } from "@/components/Dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -9,7 +11,7 @@ import { Separator } from "@/components/ui/separator";
 // --- Helpers ---
 const genId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
-const weeksBetween = (startIso, endIso = new Date().toISOString().slice(0, 10)) => {
+const weeksBetween = (startIso, endIso = localIso()) => {
   try {
     const a = new Date(startIso + "T00:00:00Z");
     const b = new Date(endIso + "T00:00:00Z");
@@ -75,7 +77,7 @@ function ProgramList({ programs, activeProgramId, onSelect, onCreate, onSetActiv
                       </CardDescription>
                     </div>
                     {isActive && (
-                      <span className="bg-emerald-500/15 text-emerald-300 text-[10px] uppercase tracking-wider font-semibold px-2 py-1 rounded-full border border-emerald-500/40">
+                      <span className="bg-emerald-500/15 text-emerald-300 text-[11px] uppercase tracking-wider font-semibold px-2 py-1 rounded-full border border-emerald-500/40">
                         Active
                       </span>
                     )}
@@ -130,6 +132,7 @@ function ProgramList({ programs, activeProgramId, onSelect, onCreate, onSetActiv
 }
 
 function ProgramEditor({ program, exercises, onSave, onCancel }) {
+  const { notify } = useDialog();
   // Local state for editing to avoid polluting the DB on every keystroke
   const [draft, setDraft] = useState(JSON.parse(JSON.stringify(program)));
 
@@ -207,7 +210,7 @@ function ProgramEditor({ program, exercises, onSave, onCancel }) {
   };
 
   const handleSave = () => {
-    if (!draft.name.trim()) return alert("Program name is required");
+    if (!draft.name.trim()) return notify("Give the program a name before saving.", "Name needed");
     onSave({ ...draft, updatedAt: new Date().toISOString() });
   };
 
@@ -233,6 +236,7 @@ function ProgramEditor({ program, exercises, onSave, onCancel }) {
         <div className="space-y-2">
           <Label>Program Name</Label>
           <Input
+            aria-label="Program name"
             value={draft.name}
             onChange={e => updateField('name', e.target.value)}
             className="bg-zinc-900 border-zinc-700 text-white"
@@ -241,6 +245,7 @@ function ProgramEditor({ program, exercises, onSave, onCancel }) {
         <div className="space-y-2">
           <Label>Start Date</Label>
           <Input
+            aria-label="Start date"
             type="date"
             value={draft.startDate || ''}
             onChange={e => updateField('startDate', e.target.value)}
@@ -266,6 +271,7 @@ function ProgramEditor({ program, exercises, onSave, onCancel }) {
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between gap-4">
                   <Input
+                    aria-label="Day name"
                     value={day.name}
                     onChange={e => renameDay(day.id, e.target.value)}
                     className="bg-transparent border-transparent hover:border-zinc-700 focus:border-emerald-500 font-semibold text-lg max-w-xs p-0 px-2 h-auto"
@@ -294,6 +300,7 @@ function ProgramEditor({ program, exercises, onSave, onCancel }) {
                     <div className="flex items-center gap-2">
                       <Label className="text-xs text-zinc-500">Sets</Label>
                       <Input
+                        aria-label={`${item.name || "Exercise"} sets`}
                         type="number"
                         className="w-16 h-8 bg-zinc-950 border-zinc-800 text-center"
                         value={item.sets}
@@ -303,6 +310,7 @@ function ProgramEditor({ program, exercises, onSave, onCancel }) {
                     <div className="flex items-center gap-2">
                       <Label className="text-xs text-zinc-500">Reps</Label>
                       <Input
+                        aria-label={`${item.name || "Exercise"} reps`}
                         type="number"
                         className="w-16 h-8 bg-zinc-950 border-zinc-800 text-center"
                         value={item.reps}
@@ -321,6 +329,7 @@ function ProgramEditor({ program, exercises, onSave, onCancel }) {
                 {/* Add Exercise Control */}
                 <div className="pt-2">
                   <select
+                    aria-label="Add an exercise to this day"
                     className="w-full p-2 rounded bg-zinc-950 border border-zinc-800 text-zinc-300 text-sm focus:border-emerald-500 outline-none cursor-pointer hover:bg-zinc-900"
                     onChange={(e) => {
                       if (e.target.value) {
@@ -346,6 +355,7 @@ function ProgramEditor({ program, exercises, onSave, onCancel }) {
 }
 
 export default function ProgramTab({ db, setDb }) {
+  const { confirm } = useDialog();
   const [view, setView] = useState('list'); // 'list', 'edit', 'create'
   const [selectedProgramId, setSelectedProgramId] = useState(null);
 
@@ -357,7 +367,7 @@ export default function ProgramTab({ db, setDb }) {
     const newProgram = {
       id: newId,
       name: "New Program",
-      startDate: new Date().toISOString().slice(0, 10),
+      startDate: localIso(),
       days: [{ id: genId(), name: "Day 1", items: [] }],
       updatedAt: new Date().toISOString()
     };
@@ -376,8 +386,15 @@ export default function ProgramTab({ db, setDb }) {
     setSelectedProgramId(null);
   };
 
-  const handleDeleteProgram = (id) => {
-    if (!confirm("Are you sure? This cannot be undone.")) return;
+  const handleDeleteProgram = async (id) => {
+    const target = programs.find((p) => p.id === id);
+    const ok = await confirm({
+      title: `Delete ${target?.name || "this program"}?`,
+      message: "The program and its day templates will be removed. This can't be undone. Workouts already logged from it are kept.",
+      confirmLabel: "Delete program",
+      danger: true,
+    });
+    if (!ok) return;
     setDb({
       ...db,
       programs: programs.filter(p => p.id !== id),
@@ -389,7 +406,7 @@ export default function ProgramTab({ db, setDb }) {
     if (db.activeProgramId === id) return;
 
     // 1. Find currently active program and set its endDate to now.
-    const now = new Date().toISOString().slice(0, 10);
+    const now = localIso();
     const updatedPrograms = programs.map(p => {
       // If this was the PREVIOUSLY active program, set its endDate
       if (p.id === db.activeProgramId) {

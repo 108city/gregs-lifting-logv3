@@ -8,11 +8,14 @@
 //        → BodyOS /api/plan/upcoming (with server-held Bearer)
 // Returns the upstream JSON unchanged on 2xx.
 
+import { requireUser } from "../server/verifyUser.js";
+
 export default async function handler(req, res) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });
   }
+  if (!(await requireUser(req, res))) return;
 
   const baseUrl = process.env.INBODY_WEBHOOK_URL;
   const token = process.env.INBODY_INGEST_TOKEN;

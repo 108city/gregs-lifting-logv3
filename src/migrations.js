@@ -14,7 +14,6 @@ export function runMigrations(db) {
     // --- MIGRATION: Merge Duplicates (v1) ---
     const MIGRATION_KEY = "merge-duplicates-v1";
     if (!applied.has(MIGRATION_KEY)) {
-        console.log(`[Migrations] Running ${MIGRATION_KEY}...`);
 
         // 1. Define transformation rules
         // Source Name -> { targetName, targetCategory }
@@ -91,13 +90,11 @@ export function runMigrations(db) {
         applied.add(MIGRATION_KEY);
         newDb.migrationsApplied = Array.from(applied);
         changed = true;
-        console.log(`[Migrations] ${MIGRATION_KEY} complete.`);
     }
 
     // --- MIGRATION: Robust Merging (v2) ---
     const V2_KEY = "merge-duplicates-v2";
     if (!applied.has(V2_KEY)) {
-        console.log(`[Migrations] Running ${V2_KEY}...`);
 
         // Normalization Map (lowercase source -> { targetName, category })
         const NORM_MAP = {
@@ -166,13 +163,11 @@ export function runMigrations(db) {
         applied.add(V2_KEY);
         newDb.migrationsApplied = Array.from(applied);
         changed = true;
-        console.log(`[Migrations] ${V2_KEY} complete.`);
     }
 
     // --- MIGRATION: More Robust Merging (v3) ---
     const V3_KEY = "merge-duplicates-v3";
     if (!applied.has(V3_KEY)) {
-        console.log(`[Migrations] Running ${V3_KEY}...`);
 
         const NORM_MAP_V3 = {
             "back squat": { name: "Squat", cat: "Legs" },
@@ -232,13 +227,11 @@ export function runMigrations(db) {
         applied.add(V3_KEY);
         newDb.migrationsApplied = Array.from(applied);
         changed = true;
-        console.log(`[Migrations] ${V3_KEY} complete.`);
     }
 
     // --- MIGRATION: Aggressive Deduplication (v4) ---
     const V4_KEY = "exercise-dedupe-v4";
     if (!applied.has(V4_KEY)) {
-        console.log(`[Migrations] Running ${V4_KEY}...`);
 
         if (Array.isArray(newDb.exercises)) {
             const seen = new Map(); // normalizedName -> fullExerciseObject
@@ -272,7 +265,6 @@ export function runMigrations(db) {
     // --- MIGRATION: Robust "Row" & "Squat" Fix (v7) ---
     const V7_KEY = "definitive-merge-v7";
     if (!applied.has(V7_KEY)) {
-        console.log(`[Migrations] Running ${V7_KEY}...`);
 
         // Helper to normalize strings for comparison (strip non-alpha, lowercase)
         const ultraNormalize = (s) => (s || "").toLowerCase().replace(/[^a-z0-9]/g, "").trim();
@@ -376,7 +368,6 @@ export function runMigrations(db) {
         applied.add(V7_KEY);
         newDb.migrationsApplied = Array.from(applied);
         changed = true;
-        console.log(`[Migrations] ${V7_KEY} complete.`);
     }
 
     // --- MIGRATION: Mark legacy logs as completed (v8) ---
@@ -386,7 +377,6 @@ export function runMigrations(db) {
     // and "End Workout" flips it to `completed:true`.
     const V8_KEY = "completed-flag-v8";
     if (!applied.has(V8_KEY)) {
-        console.log(`[Migrations] Running ${V8_KEY}...`);
 
         if (Array.isArray(newDb.log)) {
             newDb.log = newDb.log.map((workout) =>
@@ -399,7 +389,6 @@ export function runMigrations(db) {
         applied.add(V8_KEY);
         newDb.migrationsApplied = Array.from(applied);
         changed = true;
-        console.log(`[Migrations] ${V8_KEY} complete.`);
     }
 
     return changed ? newDb : null;

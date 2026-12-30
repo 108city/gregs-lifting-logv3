@@ -299,7 +299,7 @@ export function RestTimerOverlay({ timer, onSkip, onTogglePause, onAdd }) {
         </div>
         <div className="px-4 py-3 flex items-center gap-3">
           <div className="min-w-0 flex-1">
-            <div className="text-[10px] uppercase tracking-widest text-emerald-300 font-semibold">
+            <div className="text-[11px] uppercase tracking-widest text-emerald-300 font-semibold">
               {paused ? "Paused" : "Rest"}
             </div>
             <div className="text-2xl font-mono font-semibold text-zinc-100 tabular-nums leading-none mt-0.5">

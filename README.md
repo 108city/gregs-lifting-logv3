@@ -51,3 +51,30 @@ Code lives in `mcp/`: `server.js` (tools), `model.js` (name resolution and recor
 Treat the connector URL like a password — anyone with it can edit the data. To revoke, change the key in Vercel and redeploy.
 
 **Tools:** `get_overview`, `list_programs`, `get_program`, `list_exercises`, `list_workouts`, `exercise_history`, `list_schedule_entries`, `create_exercise`, `create_program`, `set_program_day`, `swap_exercise`, `update_program`, `set_active_program`, `log_workout` (mirrors to BodyOS), `delete_workout`, `set_schedule_entry`, `remove_schedule_entry`.
+
+## Sign-in and access
+
+The app requires Google sign-in (Firebase Authentication). Access is enforced in three places:
+
+- **Firestore rules** admit only the owner's verified Google account to `lifting_logs/gregs-device`.
+- **`/api/plan-upcoming`, `/api/plan-tick`, `/api/inbody-push`** require the caller's Firebase ID token and check its email against `LIFTING_ALLOWED_EMAIL` (`server/verifyUser.js`). Not enforced until that variable is set.
+- **The Claude connector and scripts** use a service account (`FIREBASE_SERVICE_ACCOUNT`), which bypasses the rules. Without it they fall back to the web SDK, which only works while the rules are open.
+
+Firestore rules to publish (replace the email):
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /lifting_logs/gregs-device {
+      allow read, write: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == "YOUR_GOOGLE_EMAIL";
+    }
+  }
+}
+```
+
+## Offline and sync
+
+A service worker (vite-plugin-pwa) caches the app so it opens without signal. Every change is saved to the phone at once and uploaded a couple of seconds later in one batch; unsaved edits survive a reload and upload when the connection returns. If the cloud copy changed in the meantime, the cloud copy wins except that locally-held workouts are always kept (`mergeLocalIntoCloud`). Security headers, including the content security policy, live in `vercel.json`.

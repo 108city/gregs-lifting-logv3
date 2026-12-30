@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import PlateCalculator from "@/components/PlateCalculator";
-import { pushToInbody, buildExerciseIndex } from "@/lib/inbodyWebhook";
+import { buildExerciseIndex } from "@/lib/inbodyWebhook";
+import { pushToInbody } from "@/lib/inbodyPush";
+import { localIso } from "@/lib/dates";
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
+const todayIso = () => localIso();
 const genId = () =>
   Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
 const clampInt = (v, min, max) => {
@@ -477,6 +479,7 @@ export default function LogTab({ db, setDb, startRest = () => {} }) {
         <div className="space-y-1.5">
           <label className="text-[11px] uppercase tracking-wider text-zinc-500 font-medium">Date</label>
           <input
+            aria-label="Workout date"
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value || todayIso())}
@@ -486,6 +489,7 @@ export default function LogTab({ db, setDb, startRest = () => {} }) {
         <div className="space-y-1.5 sm:col-span-2">
           <label className="text-[11px] uppercase tracking-wider text-zinc-500 font-medium">Training day</label>
           <select
+            aria-label="Training day"
             value={dayId}
             onChange={(e) => setDayId(e.target.value)}
             className="w-full px-3 py-2.5 rounded-lg bg-zinc-900 text-zinc-100 border border-zinc-800 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition"
@@ -520,7 +524,7 @@ export default function LogTab({ db, setDb, startRest = () => {} }) {
                 {isSuperset && (
                   <div className="px-4 pt-3 pb-2 flex items-center justify-between gap-2 border-b border-emerald-500/20 bg-emerald-500/[0.04]">
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] uppercase tracking-widest text-emerald-300 font-semibold">
+                      <span className="text-[11px] uppercase tracking-widest text-emerald-300 font-semibold">
                         Superset
                       </span>
                       <span className="text-[11px] text-zinc-400">
@@ -544,7 +548,7 @@ export default function LogTab({ db, setDb, startRest = () => {} }) {
                             <div className="font-semibold text-zinc-100 leading-tight flex items-center gap-2 flex-wrap">
                               {entry.exerciseName}
                               {programmed?.perSide && (
-                                <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">
+                                <span className="text-[11px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">
                                   per side
                                 </span>
                               )}
@@ -559,7 +563,7 @@ export default function LogTab({ db, setDb, startRest = () => {} }) {
                               )}
                             </div>
                             {entry.suggestedFrom && (
-                              <div className="text-[10px] text-emerald-400/80 mt-1 flex items-center gap-1">
+                              <div className="text-[11px] text-emerald-400/80 mt-1 flex items-center gap-1">
                                 <span className="h-1 w-1 rounded-full bg-emerald-400" />
                                 Suggested from {entry.suggestedFrom.date}: {entry.suggestedFrom.kg}kg
                               </div>
@@ -569,16 +573,19 @@ export default function LogTab({ db, setDb, startRest = () => {} }) {
                             <button
                               className={ratingChip(entry.rating === "easy", "easy")}
                               onClick={() => setRating(entry.id, "easy")}
+                              aria-pressed={entry.rating === "easy"}
                               title="Felt easy"
                             >Easy</button>
                             <button
                               className={ratingChip(entry.rating === "moderate", "moderate")}
                               onClick={() => setRating(entry.id, "moderate")}
+                              aria-pressed={entry.rating === "moderate"}
                               title="Felt okay"
                             >Mod</button>
                             <button
                               className={ratingChip(entry.rating === "hard", "hard")}
                               onClick={() => setRating(entry.id, "hard")}
+                              aria-pressed={entry.rating === "hard"}
                               title="Felt hard"
                             >Hard</button>
                           </div>
@@ -591,10 +598,11 @@ export default function LogTab({ db, setDb, startRest = () => {} }) {
                               <div key={idx} className="grid grid-cols-[28px_minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 items-center px-2.5 py-2.5">
                                 <div className="text-xs text-zinc-500 font-mono text-center">#{idx + 1}</div>
                                 <div className="flex flex-col gap-0.5 min-w-0">
-                                  <span className="text-[10px] uppercase tracking-wider text-zinc-500">
+                                  <span className="text-[11px] uppercase tracking-wider text-zinc-500">
                                     Reps{programmed?.perSide ? " ea" : ""}
                                   </span>
                                   <input
+                                    aria-label={`${entry.exerciseName}, set ${idx + 1}, reps`}
                                     type="number"
                                     min={0}
                                     inputMode="numeric"
@@ -604,8 +612,9 @@ export default function LogTab({ db, setDb, startRest = () => {} }) {
                                   />
                                 </div>
                                 <div className="flex flex-col gap-0.5 min-w-0">
-                                  <span className="text-[10px] uppercase tracking-wider text-zinc-500">Weight (kg)</span>
+                                  <span className="text-[11px] uppercase tracking-wider text-zinc-500">Weight (kg)</span>
                                   <input
+                                    aria-label={`${entry.exerciseName}, set ${idx + 1}, weight in kilograms`}
                                     type="number"
                                     min={0}
                                     step="0.5"
@@ -615,9 +624,9 @@ export default function LogTab({ db, setDb, startRest = () => {} }) {
                                     className="w-full min-w-0 px-2 py-2 rounded-lg bg-zinc-950 text-zinc-100 border border-zinc-800 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition text-sm"
                                   />
                                 </div>
-                                <div className="text-[9px] text-zinc-500 leading-tight text-right whitespace-nowrap pl-1">
+                                <div className="text-[11px] text-zinc-500 leading-tight text-right whitespace-nowrap pl-1">
                                   {prevSet
-                                    ? <>Last<br/><span className="text-zinc-400 text-[10px] tabular-nums">{prevSet.reps}×{prevSet.kg}</span></>
+                                    ? <>Last<br/><span className="text-zinc-400 text-[11px] tabular-nums">{prevSet.reps}×{prevSet.kg}</span></>
                                     : <span className="text-zinc-600">—</span>}
                                 </div>
                               </div>
@@ -702,7 +711,7 @@ function groupEntriesForRender(entries, dayItems) {
 function SaveIndicator({ lastAutoSavedAt, tick }) {
   if (!lastAutoSavedAt) {
     return (
-      <div className="flex items-center justify-center gap-1.5 text-[10px] uppercase tracking-wider text-zinc-600">
+      <div className="flex items-center justify-center gap-1.5 text-[11px] uppercase tracking-wider text-zinc-600">
         <span className="h-1 w-1 rounded-full bg-zinc-700" />
         Auto-save ready
       </div>
@@ -715,7 +724,7 @@ function SaveIndicator({ lastAutoSavedAt, tick }) {
     secs < 3600 ? `${Math.floor(secs / 60)}m ago` :
     "a while ago";
   return (
-    <div className="flex items-center justify-center gap-1.5 text-[10px] uppercase tracking-wider text-zinc-500" data-tick={tick}>
+    <div className="flex items-center justify-center gap-1.5 text-[11px] uppercase tracking-wider text-zinc-500" data-tick={tick}>
       <span className="h-1 w-1 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.6)]" />
       Auto-saved · {label}
     </div>

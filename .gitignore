@@ -169,3 +169,7 @@ inspect_recent_log.mjs
 tick_gap_days.mjs
 prune_gap_locals.mjs
 mark_20_21_missed.mjs
+
+# Local tooling and one-off scripts
+.claude/
+_scratch/

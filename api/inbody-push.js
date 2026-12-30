@@ -7,11 +7,14 @@
 //   INBODY_WEBHOOK_URL    full URL of the InBody endpoint
 //   INBODY_INGEST_TOKEN   bearer token (must NEVER be exposed to the browser)
 
+import { requireUser } from "../server/verifyUser.js";
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
   }
+  if (!(await requireUser(req, res))) return;
 
   const url = process.env.INBODY_WEBHOOK_URL;
   const token = process.env.INBODY_INGEST_TOKEN;

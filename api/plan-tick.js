@@ -7,11 +7,14 @@
 // Client posts JSON: { external_id, action: "complete" | "untick", completed_at? }
 // The server holds the bearer token. The browser never sees it.
 
+import { requireUser } from "../server/verifyUser.js";
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "method_not_allowed" });
   }
+  if (!(await requireUser(req, res))) return;
 
   const base = process.env.INBODY_WEBHOOK_URL;
   const token = process.env.INBODY_INGEST_TOKEN;

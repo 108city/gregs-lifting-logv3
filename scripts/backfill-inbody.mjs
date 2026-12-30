@@ -10,8 +10,7 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { initializeApp } from "firebase/app";
-import { getFirestore, doc, getDoc } from "firebase/firestore";
+import { createFirestoreStore } from "../mcp/store.js";
 import { toInbodyPayload, buildExerciseIndex } from "../src/lib/inbodyWebhook.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -30,22 +29,9 @@ if (!INBODY_URL || !INBODY_TOKEN) {
   process.exit(1);
 }
 
-// ───────────── firebase ─────────────
-const firebaseConfig = {
-  apiKey: "AIzaSyAvocHpUYtuHEXBkY_vzHbTNTfaGr445mw",
-  authDomain: "lifting-log-50bb9.firebaseapp.com",
-  projectId: "lifting-log-50bb9",
-  storageBucket: "lifting-log-50bb9.firebasestorage.app",
-  messagingSenderId: "959354202811",
-  appId: "1:959354202811:web:b95188ff2da489000f979e",
-  measurementId: "G-T8JPR0F3FR",
-};
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
-
 // ───────────── load workouts ─────────────
-const snap = await getDoc(doc(db, "lifting_logs", "gregs-device"));
-const data = snap.get("data");
+// Needs FIREBASE_SERVICE_ACCOUNT in .env.local now that the database is locked.
+const data = await createFirestoreStore().read();
 if (!data) {
   console.error("No data found at lifting_logs/gregs-device");
   process.exit(1);

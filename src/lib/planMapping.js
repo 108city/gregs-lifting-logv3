@@ -1,3 +1,4 @@
+import { localIso, addDays } from "./dates.js";
 // src/lib/planMapping.js
 //
 // Turn a BodyOS planned workout into the shape LogTab knows how to render:
@@ -96,7 +97,7 @@ function classifyDay(entry) {
 /** Current streak: consecutive kept days ending yesterday, plus today if kept. */
 export function computeStreak(workouts, today = new Date()) {
   if (!Array.isArray(workouts) || workouts.length === 0) return 0;
-  const todayUtc = isoDate(today);
+  const todayUtc = localIso(today);
   const byDate = new Map();
   for (const w of workouts) {
     if (!w?.scheduled_date) continue;
@@ -104,9 +105,7 @@ export function computeStreak(workouts, today = new Date()) {
   }
   let streak = 0;
   for (let i = 0; i < 365; i++) {
-    const d = new Date(today);
-    d.setUTCDate(d.getUTCDate() - i);
-    const iso = isoDate(d);
+    const iso = addDays(todayUtc, -i);
     const klass = classifyDay(byDate.get(iso));
     if (iso === todayUtc) {
       // Today never breaks the streak (it isn't over yet); only counts if kept.
@@ -122,7 +121,7 @@ export function computeStreak(workouts, today = new Date()) {
 /** Longest run of consecutive kept days in the available history (up to today). */
 export function computeLongestStreak(workouts, today = new Date()) {
   if (!Array.isArray(workouts) || workouts.length === 0) return 0;
-  const todayUtc = isoDate(today);
+  const todayUtc = localIso(today);
   const byDate = new Map();
   for (const w of workouts) {
     if (w?.scheduled_date && w.scheduled_date <= todayUtc) byDate.set(w.scheduled_date, w);

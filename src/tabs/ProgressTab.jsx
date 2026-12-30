@@ -192,7 +192,6 @@ function EditWorkoutModal({ open, onClose, workout, programs, onSave, onDelete }
 
   // 🔴 Send the FULL workout upward
   const handleDelete = () => {
-    console.log("[EditWorkoutModal] Confirm delete", workout);
     onDelete(workout);
     setShowDeleteConfirm(false);
     onClose();
@@ -270,6 +269,7 @@ function EditWorkoutModal({ open, onClose, workout, programs, onSave, onDelete }
                         <div className="flex flex-col gap-1">
                           <span className="text-xs text-zinc-400">Reps</span>
                           <input
+                            aria-label={`${entry.exerciseName || "Exercise"}, set ${setIdx + 1}, reps`}
                             type="number"
                             min={0}
                             value={String(set.reps || "")}
@@ -281,6 +281,7 @@ function EditWorkoutModal({ open, onClose, workout, programs, onSave, onDelete }
                         <div className="flex flex-col gap-1">
                           <span className="text-xs text-zinc-400">Weight (kg)</span>
                           <input
+                            aria-label={`${entry.exerciseName || "Exercise"}, set ${setIdx + 1}, weight in kilograms`}
                             type="number"
                             min={0}
                             step="0.5"
@@ -373,7 +374,6 @@ function RecentWorkoutsCloud({ programs, setDb, db }) {
   // When clicking View, ensure the item has an ID to make it robustly addressable
   const handleView = (w) => {
     if (!w.id) {
-      console.log("Assigning ID to legacy workout for editing");
       const newId = genId();
       const withId = { ...w, id: newId };
 
@@ -409,7 +409,7 @@ function RecentWorkoutsCloud({ programs, setDb, db }) {
     <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4">
       <div className="mb-3 flex items-center justify-between">
         <h3 className="text-[11px] uppercase tracking-widest text-emerald-400/80 font-semibold">Recent Workouts</h3>
-        <span className="text-[10px] text-zinc-500">{items.length} of last 5</span>
+        <span className="text-[11px] text-zinc-500">{items.length} of last 5</span>
       </div>
 
       <div className="space-y-2">
@@ -428,7 +428,7 @@ function RecentWorkoutsCloud({ programs, setDb, db }) {
                   <div className="flex items-center gap-2 mb-0.5">
                     <span className="font-medium text-zinc-100 text-sm">{formatShortDate(w)}</span>
                     {morningOrEvening(w) && (
-                      <span className="text-[10px] uppercase tracking-wider text-zinc-500 px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-700">
+                      <span className="text-[11px] uppercase tracking-wider text-zinc-500 px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-700">
                         {morningOrEvening(w)}
                       </span>
                     )}
@@ -487,13 +487,13 @@ function TwoWeekCalendar({ workouts }) {
 
   const cellBase =
     "h-24 rounded-xl border flex flex-col items-center justify-center p-2 text-sm transition-colors";
-  const labelCls = "text-[10px] text-zinc-400 font-medium";
+  const labelCls = "text-[11px] text-zinc-400 font-medium";
 
   return (
     <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4">
       <div className="mb-4 flex items-center justify-between">
         <h3 className="text-[11px] uppercase tracking-widest text-emerald-400/80 font-semibold">Last 2 Weeks</h3>
-        <p className="text-[10px] text-zinc-500">💪 trained · 😴 rest</p>
+        <p className="text-[11px] text-zinc-500">💪 trained · 😴 rest</p>
       </div>
 
       <div className="grid grid-cols-7 gap-3">
@@ -700,12 +700,12 @@ export default function ProgressTab({ db, setDb }) {
       {/* KPIs */}
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-2xl border border-zinc-800 bg-gradient-to-br from-zinc-900 to-zinc-900/40 p-4">
-          <p className="text-[10px] uppercase tracking-widest text-emerald-400/80 font-semibold">Last 7 Days</p>
+          <p className="text-[11px] uppercase tracking-widest text-emerald-400/80 font-semibold">Last 7 Days</p>
           <p className="mt-1.5 text-3xl font-bold text-zinc-100 tabular-nums">{recent7}</p>
           <p className="text-[11px] text-zinc-500 mt-0.5">workout{recent7 === 1 ? '' : 's'}</p>
         </div>
         <div className="rounded-2xl border border-zinc-800 bg-gradient-to-br from-zinc-900 to-zinc-900/40 p-4">
-          <p className="text-[10px] uppercase tracking-widest text-emerald-400/80 font-semibold">Last 30 Days</p>
+          <p className="text-[11px] uppercase tracking-widest text-emerald-400/80 font-semibold">Last 30 Days</p>
           <p className="mt-1.5 text-3xl font-bold text-zinc-100 tabular-nums">{recent30}</p>
           <p className="text-[11px] text-zinc-500 mt-0.5">workout{recent30 === 1 ? '' : 's'}</p>
         </div>
@@ -786,6 +786,7 @@ export default function ProgressTab({ db, setDb }) {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-[11px] uppercase tracking-widest text-emerald-400/80 font-semibold">Max Weight Progress</h3>
           <select
+            aria-label="Exercise to chart"
             value={selectedExercise}
             onChange={(e) => setSelectedExercise(e.target.value)}
             className="rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-100 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition"
@@ -801,15 +802,15 @@ export default function ProgressTab({ db, setDb }) {
         {/* Stats */}
         <div className="grid grid-cols-3 gap-2">
           <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-3">
-            <p className="text-[10px] uppercase tracking-wider text-zinc-500 font-medium">Start</p>
+            <p className="text-[11px] uppercase tracking-wider text-zinc-500 font-medium">Start</p>
             <p className="mt-1 text-2xl font-bold text-zinc-100 tabular-nums">{startWeight}<span className="text-xs font-medium text-zinc-500 ml-1">kg</span></p>
           </div>
           <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-3">
-            <p className="text-[10px] uppercase tracking-wider text-zinc-500 font-medium">Max</p>
+            <p className="text-[11px] uppercase tracking-wider text-zinc-500 font-medium">Max</p>
             <p className="mt-1 text-2xl font-bold text-zinc-100 tabular-nums">{maxWeight}<span className="text-xs font-medium text-zinc-500 ml-1">kg</span></p>
           </div>
           <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-3">
-            <p className="text-[10px] uppercase tracking-wider text-zinc-500 font-medium">Δ</p>
+            <p className="text-[11px] uppercase tracking-wider text-zinc-500 font-medium">Δ</p>
             <p className={`mt-1 text-2xl font-semibold ${diffWeight >= 0 ? "text-emerald-400" : "text-red-400"}`}>
               {diffWeight >= 0 ? "+" : ""}
               {diffWeight}

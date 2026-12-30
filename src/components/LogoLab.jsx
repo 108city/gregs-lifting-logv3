@@ -93,7 +93,7 @@ export default function LogoLab() {
   return (
     <div className="rounded-2xl border border-zinc-800 bg-gradient-to-br from-zinc-900 to-zinc-900/40 p-5 space-y-4">
       <div>
-        <div className="text-[10px] uppercase tracking-widest text-emerald-400/80 font-semibold">Logo Lab</div>
+        <div className="text-[11px] uppercase tracking-widest text-emerald-400/80 font-semibold">Logo Lab</div>
         <h2 className="text-base font-semibold text-zinc-100 mt-0.5">Pick the mark that feels right</h2>
         <p className="text-xs text-zinc-500 mt-1">
           Each is rendered at 16, 32, 64, and 96 px. Tell me which letter (A / B / C / D)
@@ -108,7 +108,7 @@ export default function LogoLab() {
             className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-4 hover:border-zinc-700 transition group"
           >
             <div className="flex items-center justify-between mb-3">
-              <span className="text-[10px] uppercase tracking-widest text-zinc-500 font-semibold">Option {id}</span>
+              <span className="text-[11px] uppercase tracking-widest text-zinc-500 font-semibold">Option {id}</span>
               <span className="text-xs font-medium text-zinc-300">{name}</span>
             </div>
 
@@ -117,7 +117,7 @@ export default function LogoLab() {
               <Comp size={32} />
               <Comp size={20} />
               <Comp size={16} />
-              <span className="ml-auto text-[10px] uppercase tracking-wider text-zinc-500">on light</span>
+              <span className="ml-auto text-[11px] uppercase tracking-wider text-zinc-500">on light</span>
             </div>
 
             {/* Dark surface preview (default brand context) */}
@@ -125,7 +125,7 @@ export default function LogoLab() {
               <Comp size={32} />
               <Comp size={20} />
               <Comp size={16} />
-              <span className="ml-auto text-[10px] uppercase tracking-wider text-zinc-500">on dark</span>
+              <span className="ml-auto text-[11px] uppercase tracking-wider text-zinc-500">on dark</span>
             </div>
 
             {/* Big preview — Play Store icon scale */}

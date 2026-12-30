@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { useDialog } from "@/components/Dialog";
 
 const generateId = () =>
   Date.now().toString(36) + Math.random().toString(36).substring(2, 9);
@@ -15,6 +16,7 @@ const CATEGORY_COLORS = {
 };
 
 export default function ExercisesTab({ db, setDb }) {
+  const { confirm, notify } = useDialog();
   const [newExercise, setNewExercise] = useState("");
   const [newCategory, setNewCategory] = useState("Other");
   const [editingId, setEditingId] = useState(null);
@@ -32,7 +34,7 @@ export default function ExercisesTab({ db, setDb }) {
       (ex) => ex.name.toLowerCase().trim() === name.toLowerCase()
     );
     if (exists) {
-      alert("This exercise already exists!");
+      notify(`"${name}" is already in your exercise list.`, "Already exists");
       return;
     }
 
@@ -48,8 +50,15 @@ export default function ExercisesTab({ db, setDb }) {
     setNewCategory("Other");
   };
 
-  const deleteExercise = (id) => {
-    if (!confirm("Delete this exercise?")) return;
+  const deleteExercise = async (id) => {
+    const ex = (db.exercises || []).find((e) => e.id === id);
+    const ok = await confirm({
+      title: `Delete ${ex?.name || "this exercise"}?`,
+      message: "It will be removed from your exercise list. Workouts you've already logged keep their history.",
+      confirmLabel: "Delete",
+      danger: true,
+    });
+    if (!ok) return;
     const next = {
       ...db,
       exercises: (db.exercises || []).filter((ex) => ex.id !== id),
@@ -106,6 +115,7 @@ export default function ExercisesTab({ db, setDb }) {
         </div>
         <div className="space-y-2">
           <input
+            aria-label="New exercise name"
             type="text"
             value={newExercise}
             onChange={(e) => setNewExercise(e.target.value)}
@@ -115,6 +125,7 @@ export default function ExercisesTab({ db, setDb }) {
           />
           <div className="flex gap-2">
             <select
+              aria-label="New exercise category"
               value={newCategory}
               onChange={(e) => setNewCategory(e.target.value)}
               className="flex-1 px-3 py-2.5 rounded-lg bg-zinc-950 text-zinc-200 border border-zinc-800 text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition"
@@ -177,6 +188,7 @@ export default function ExercisesTab({ db, setDb }) {
               {editingId === ex.id ? (
                 <div className="flex flex-col gap-2">
                   <input
+                    aria-label="Exercise name"
                     type="text"
                     value={editValue}
                     onChange={(e) => setEditValue(e.target.value)}
@@ -186,6 +198,7 @@ export default function ExercisesTab({ db, setDb }) {
                   />
                   <div className="flex gap-2">
                     <select
+                      aria-label="Exercise category"
                       value={editCategory}
                       onChange={(e) => setEditCategory(e.target.value)}
                       className="flex-1 px-3 py-2 rounded-lg bg-zinc-950 text-zinc-200 border border-zinc-800 text-sm focus:border-emerald-500 outline-none"
@@ -205,7 +218,7 @@ export default function ExercisesTab({ db, setDb }) {
               ) : (
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                    <span className={`shrink-0 text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border font-medium ${CATEGORY_COLORS[ex.category || "Other"]}`}>
+                    <span className={`shrink-0 text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-full border font-medium ${CATEGORY_COLORS[ex.category || "Other"]}`}>
                       {ex.category || "Other"}
                     </span>
                     <span className="text-zinc-100 font-medium truncate">{ex.name}</span>

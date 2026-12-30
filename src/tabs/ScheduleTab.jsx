@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import confetti from "canvas-confetti";
 import { computeStreak, computeLongestStreak } from "@/lib/planMapping";
+import { authFetch } from "@/lib/authFetch";
+import { localIso, addDays } from "@/lib/dates";
 
 const PLAN_FETCH_URL = "/api/plan-upcoming";
 const CACHE_KEY = "lifting-log:plan-cache";
@@ -59,15 +61,9 @@ export default function ScheduleTab({ db, setDb }) {
       // Fetch 4 weeks back (so streak can walk through history) and ~4 months
       // ahead (so the whole active plan, and any future blocks, are returned —
       // a 14-day window was clipping multi-week plans).
-      const from = new Date();
-      from.setUTCDate(from.getUTCDate() - 28);
-      const to = new Date();
-      to.setUTCDate(to.getUTCDate() + 120);
-      const qs = new URLSearchParams({
-        from: from.toISOString().slice(0, 10),
-        to: to.toISOString().slice(0, 10),
-      });
-      const res = await fetch(`${PLAN_FETCH_URL}?${qs.toString()}`, {
+      const today = localIso();
+      const qs = new URLSearchParams({ from: addDays(today, -28), to: addDays(today, 120) });
+      const res = await authFetch(`${PLAN_FETCH_URL}?${qs.toString()}`, {
         signal: AbortSignal.timeout(15_000),
       });
       const json = await res.json().catch(() => ({}));
@@ -112,7 +108,7 @@ export default function ScheduleTab({ db, setDb }) {
   }, [loadPlan]);
 
   const data = state.data;
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = localIso();
 
   // Full chronological list (past + today + future) — needed for streak.
   // Merges locally-managed db.schedule entries with BodyOS workouts.
@@ -155,11 +151,7 @@ export default function ScheduleTab({ db, setDb }) {
   // user can opt in to see the past 14 days so they can tick anything they
   // forgot to log.
   const [showPast, setShowPast] = useState(false);
-  const pastWindowStart = useMemo(() => {
-    const d = new Date(todayIso + "T00:00:00Z");
-    d.setUTCDate(d.getUTCDate() - 14);
-    return d.toISOString().slice(0, 10);
-  }, [todayIso]);
+  const pastWindowStart = useMemo(() => addDays(todayIso, -14), [todayIso]);
 
   const localTicks = db?.planTicks || {};
   const isLocallyTicked = (w) => !!localTicks[w?.id];
@@ -235,7 +227,7 @@ export default function ScheduleTab({ db, setDb }) {
       return;
     }
     const action = wasLocallyTicked ? "untick" : "complete";
-    fetch("/api/plan-tick", {
+    authFetch("/api/plan-tick", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -275,7 +267,7 @@ export default function ScheduleTab({ db, setDb }) {
       <div className="rounded-2xl border border-zinc-800 bg-gradient-to-br from-zinc-900 to-zinc-900/40 p-4">
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div className="min-w-0">
-            <div className="text-[10px] uppercase tracking-widest text-emerald-400/80 font-semibold">
+            <div className="text-[11px] uppercase tracking-widest text-emerald-400/80 font-semibold">
               Active plan
             </div>
             <div className="text-base font-semibold text-zinc-100 mt-0.5 truncate">
@@ -315,7 +307,7 @@ export default function ScheduleTab({ db, setDb }) {
           </svg>
           {showPast ? "Hide past days" : "Show past days"}
           {!showPast && pastUntickedCount > 0 && (
-            <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/40 text-[9px] tabular-nums font-semibold">
+            <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/40 text-[11px] tabular-nums font-semibold">
               {pastUntickedCount} unlogged
             </span>
           )}
@@ -347,7 +339,7 @@ export default function ScheduleTab({ db, setDb }) {
         </ul>
       )}
 
-      <p className="text-[10px] text-zinc-600 leading-relaxed pt-1 text-center">
+      <p className="text-[11px] text-zinc-600 leading-relaxed pt-1 text-center">
         Weights workouts auto-tick when you end them in the Log tab.
       </p>
     </div>
@@ -367,7 +359,7 @@ function ScheduleRow({ workout, todayIso, isTicked, tickedByBodyOS, onToggle }) 
   return (
     <li className={`flex items-center gap-3 px-4 py-3 transition ${isToday ? "bg-emerald-500/[0.04]" : ""}`}>
       <div className="w-16 shrink-0">
-        <div className={`text-[10px] uppercase tracking-widest font-semibold ${isToday ? "text-emerald-300" : "text-zinc-500"}`}>
+        <div className={`text-[11px] uppercase tracking-widest font-semibold ${isToday ? "text-emerald-300" : "text-zinc-500"}`}>
           {dayLabel.weekday}
         </div>
         <div className={`text-[11px] tabular-nums ${isToday ? "text-emerald-300/80" : "text-zinc-500"}`}>
@@ -380,7 +372,7 @@ function ScheduleRow({ workout, todayIso, isTicked, tickedByBodyOS, onToggle }) 
           <span>{TYPE_ICON[type] || "·"}</span>
           <span className={isMissed ? "line-through" : ""}>{desc}</span>
           {isMissed && (
-            <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-red-500/15 text-red-300 border border-red-500/40 font-semibold no-underline">
+            <span className="text-[11px] uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-red-500/15 text-red-300 border border-red-500/40 font-semibold no-underline">
               Missed
             </span>
           )}
@@ -439,13 +431,13 @@ function StreakBadge({ streak, longestStreak = 0 }) {
           <span className="text-base leading-none">🔥</span>
           <div className="leading-tight">
             <div className="text-sm font-semibold text-emerald-300 tabular-nums">{streak}</div>
-            <div className="text-[8px] uppercase tracking-widest text-emerald-400/80 font-semibold -mt-0.5">
+            <div className="text-[11px] uppercase tracking-widest text-emerald-400/80 font-semibold -mt-0.5">
               day streak
             </div>
           </div>
         </div>
       ) : (
-        <div className="flex items-center px-2.5 py-1.5 rounded-lg bg-zinc-900/60 border border-zinc-800 text-[10px] uppercase tracking-widest text-zinc-500">
+        <div className="flex items-center px-2.5 py-1.5 rounded-lg bg-zinc-900/60 border border-zinc-800 text-[11px] uppercase tracking-widest text-zinc-500">
           No streak
         </div>
       )}
@@ -462,7 +454,7 @@ function StreakBadge({ streak, longestStreak = 0 }) {
             <div className={`text-sm font-semibold tabular-nums ${isRecord ? "text-amber-300" : "text-zinc-300"}`}>
               {best}
             </div>
-            <div className={`text-[8px] uppercase tracking-widest font-semibold -mt-0.5 ${
+            <div className={`text-[11px] uppercase tracking-widest font-semibold -mt-0.5 ${
               isRecord ? "text-amber-400/80" : "text-zinc-500"
             }`}>
               {isRecord ? "best ever" : "best · beat it"}
