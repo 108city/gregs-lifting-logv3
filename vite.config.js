@@ -13,6 +13,8 @@ export default defineConfig({
       manifest: false, // public/manifest.json is the manifest
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,json}'],
+        // Always fetched fresh, so a reinstall picks up the current icon.
+        globIgnores: ['**/node_modules/**/*', 'manifest.json'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,
