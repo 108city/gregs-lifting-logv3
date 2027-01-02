@@ -27,6 +27,19 @@ function writeCache(data) {
   }
 }
 
+/** BodyOS's plan days between two dates. Throws if it can't be read. */
+export async function fetchPlan(from, to, timeoutMs = 15_000) {
+  const res = await authFetch(`${PLAN_FETCH_URL}?${new URLSearchParams({ from, to })}`, { signal: AbortSignal.timeout(timeoutMs) });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    // The proxy returns { error, message } when it can't reach BodyOS.
+    throw new Error([json?.error, json?.message].filter(Boolean).join(" — ") || `HTTP ${res.status}`);
+  }
+  // Never replace a good cached plan with something that isn't one.
+  if (!Array.isArray(json?.workouts)) throw new Error("unexpected reply from the plan service");
+  return json;
+}
+
 /**
  * The dated plan: BodyOS's schedule plus local overrides, kept in a cache so it
  * shows at once and offline. Used by the Schedule tab and the Log tab's Today.
@@ -55,20 +68,7 @@ export function usePlan(db, setDb) {
       // ahead (so the whole active plan, and any future blocks, are returned —
       // a 14-day window was clipping multi-week plans).
       const today = localIso();
-      const qs = new URLSearchParams({ from: addDays(today, -28), to: addDays(today, 120) });
-      const res = await authFetch(`${PLAN_FETCH_URL}?${qs.toString()}`, {
-        signal: AbortSignal.timeout(15_000),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        // Surface the upstream message when the proxy includes one (proxy
-        // returns { error, message } on caught exceptions). Falls back to
-        // the generic error or status code.
-        const detail = [json?.error, json?.message].filter(Boolean).join(" — ");
-        throw new Error(detail || `HTTP ${res.status}`);
-      }
-      // Never replace a good cached plan with something that isn't one.
-      if (!Array.isArray(json?.workouts)) throw new Error("unexpected reply from the plan service");
+      const json = await fetchPlan(addDays(today, -28), addDays(today, 120));
       writeCache(json);
       lastFetchedAtRef.current = Date.now();
       setState({ loading: false, refreshing: false, error: null, data: json });

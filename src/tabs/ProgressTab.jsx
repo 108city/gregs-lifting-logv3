@@ -11,6 +11,7 @@ import {
   CartesianGrid
 } from "recharts";
 import { localIso as localDay, addDays } from "@/lib/dates";
+import { recapMonths } from "@/lib/recap";
 import { strengthTrends, recentRecords, shortName } from "@/lib/workout";
 
 /* ─────────── Utilities & compatibility ─────────── */
@@ -561,7 +562,7 @@ function Sparkline({ values }) {
 }
 
 /* ─────────── Main ProgressTab ─────────── */
-export default function ProgressTab({ db, setDb }) {
+export default function ProgressTab({ db, setDb, onRecap }) {
   const log = db?.log || [];
   const programs = db?.programs || [];
 
@@ -623,6 +624,9 @@ export default function ProgressTab({ db, setDb }) {
   const today = localDay();
   const trends = useMemo(() => strengthTrends(db, today), [db, today]);
   const records = useMemo(() => recentRecords(db), [db]);
+  const months = useMemo(() => recapMonths(db?.log).filter((m) => m < today.slice(0, 7)).slice(0, 12), [db?.log, today]);
+  const [opening, setOpening] = useState(null);
+  const playRecap = async (m) => { setOpening(m); await onRecap(m); setOpening(null); };
   const chartRef = useRef(null);
   const showChart = (name) => {
     setSelectedExercise(name);
@@ -752,6 +756,21 @@ export default function ProgressTab({ db, setDb }) {
                 </div>
                 <div className="shrink-0 font-semibold tabular-nums text-zinc-50">{r.kg} kg × {r.reps}</div>
               </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {months.length > 0 && onRecap && (
+        <section>
+          <h2 className="mb-2 text-sm text-zinc-500">Monthly recaps</h2>
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {months.map((m) => (
+              <button key={m} type="button" disabled={!!opening} onClick={() => playRecap(m)}
+                className="shrink-0 rounded-2xl bg-emerald-400 px-4 py-3 text-left text-zinc-950 transition hover:bg-emerald-300 disabled:opacity-60">
+                <span className="block font-bold">{new Date(m + "-15T12:00:00").toLocaleDateString("en-GB", { month: "long" })}</span>
+                <span className="text-sm">{opening === m ? "Opening…" : m.slice(0, 4)}</span>
+              </button>
             ))}
           </div>
         </section>

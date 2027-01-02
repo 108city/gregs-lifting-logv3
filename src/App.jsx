@@ -12,12 +12,17 @@ import { DialogProvider } from "./components/Dialog";
 import { Logo, Wordmark } from "./components/Logo";
 import { useRestTimer, RestTimerOverlay, LetsGoFlash } from "./components/RestTimer";
 import { runMigrations } from "./migrations";
+import { monthRecap, previousMonth } from "./lib/recap";
+import { fetchPlan } from "./lib/usePlan";
+import { localIso } from "./lib/dates";
 
 // The charts library is large and only the Progress tab uses it.
 const ProgressTab = lazy(() => import("./tabs/ProgressTab"));
+const Recap = lazy(() => import("./components/Recap"));
 
 const STORAGE_KEY = "gregs-lifting-log";
 const META_KEY = "gregs-lifting-log:sync";
+const RECAP_KEY = "lifting-log:recap-seen"; // last month whose recap was shown
 const SAVE_DELAY_MS = 2500;        // batch edits into one cloud save
 const RECHECK_MIN_GAP_MS = 30_000; // don't re-read the cloud on every focus
 
@@ -170,6 +175,37 @@ function Shell({ user }) {
     };
   }, [reconcile]);
 
+  // ── Monthly recap ───────────────────────────────────────────────────────
+  // Shown once, the first time the app is opened in a new month, after the
+  // latest data is in. Never over a workout in progress.
+  const [recap, setRecap] = useState(null);
+  const justOpenedRef = useRef(true);
+
+  const openRecap = useCallback(async (month) => {
+    if (!monthRecap(dbRef.current, month)) return false;
+    // Runs and classes come from BodyOS; the recap does without if it's slow.
+    const plan = await fetchPlan(`${month}-01`, `${month}-31`, 5000).then((p) => p.workouts, () => []);
+    setRecap(monthRecap(dbRef.current, month, plan));
+    return true;
+  }, []);
+
+  useEffect(() => {
+    const onVisible = () => { if (!document.hidden) justOpenedRef.current = true; };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+
+  useEffect(() => {
+    if (!justOpenedRef.current || !["success", "offline", "error"].includes(sync.status)) return;
+    justOpenedRef.current = false;
+    const month = previousMonth(localIso());
+    if (readJson(RECAP_KEY, "") >= month) return;
+    if (readJson("lifting-log:session", null)?.opened === localIso()) return;
+    openRecap(month).then((shown) => {
+      if (shown) try { localStorage.setItem(RECAP_KEY, JSON.stringify(month)); } catch {}
+    });
+  }, [sync, openRecap]);
+
   // App-level rest timer — survives tab switches, persisted across reloads,
   // notifies / sounds / vibrates when complete.
   const restTimer = useRestTimer();
@@ -201,7 +237,7 @@ function Shell({ user }) {
           </TabsContent>
           <TabsContent value="progress">
             <Suspense fallback={<div className="py-16 text-center text-sm text-zinc-500">Loading charts…</div>}>
-              <ProgressTab db={db} setDb={setDb} />
+              <ProgressTab db={db} setDb={setDb} onRecap={openRecap} />
             </Suspense>
           </TabsContent>
           <TabsContent value="program">
@@ -229,6 +265,11 @@ function Shell({ user }) {
         onAdd={() => restTimer.addSeconds(15)}
       />
       {restTimer.letsGo && <LetsGoFlash />}
+      {recap && (
+        <Suspense fallback={null}>
+          <Recap recap={recap} onClose={() => setRecap(null)} />
+        </Suspense>
+      )}
     </div>
   );
 }

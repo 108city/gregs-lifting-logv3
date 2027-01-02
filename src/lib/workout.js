@@ -232,7 +232,7 @@ export function nextDay(program, log) {
 /* ───────────── Progress ───────────── */
 
 /** One point per session date for each exercise: its heaviest set. */
-function topSets(log) {
+export function topSets(log) {
   const byName = new Map();
   const sorted = (log || []).filter(finished).sort((a, b) => a.date.localeCompare(b.date));
   for (const w of sorted) for (const e of w.entries || []) {
