@@ -1,5 +1,5 @@
 // src/tabs/ProgressTab.jsx
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import ReactDOM from "react-dom";
 import {
   ResponsiveContainer,
@@ -8,12 +8,10 @@ import {
   XAxis,
   YAxis,
   Tooltip,
-  CartesianGrid,
-  PieChart,
-  Pie,
-  Cell,
-  Legend
+  CartesianGrid
 } from "recharts";
+import { localIso as localDay, addDays } from "@/lib/dates";
+import { strengthTrends, recentRecords, shortName } from "@/lib/workout";
 
 /* ─────────── Utilities & compatibility ─────────── */
 function isoDate(d = new Date()) {
@@ -408,7 +406,7 @@ function RecentWorkoutsCloud({ programs, setDb, db }) {
   return (
     <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4">
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-[11px] uppercase tracking-widest text-emerald-400/80 font-semibold">Recent Workouts</h3>
+        <h3 className="text-sm font-semibold text-zinc-200">Recent workouts</h3>
         <span className="text-[11px] text-zinc-500">{items.length} of last 5</span>
       </div>
 
@@ -492,7 +490,7 @@ function TwoWeekCalendar({ workouts }) {
   return (
     <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4">
       <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-[11px] uppercase tracking-widest text-emerald-400/80 font-semibold">Last 2 Weeks</h3>
+        <h3 className="text-sm font-semibold text-zinc-200">Last 2 weeks</h3>
         <p className="text-[11px] text-zinc-500">💪 trained · 😴 rest</p>
       </div>
 
@@ -538,6 +536,27 @@ function TwoWeekCalendar({ workouts }) {
         })}
       </div>
     </div>
+  );
+}
+
+/* ─────────── Strength overview ─────────── */
+const signed = (n) => (n > 0 ? `+${n} kg` : n < 0 ? `−${Math.abs(n)} kg` : "No change");
+
+function headline(trends) {
+  const best = [...trends].sort((a, b) => b.change - a.change)[0];
+  if (!best) return "Train a lift three times to see your trend";
+  return best.change > 0 ? `${best.name}: up ${best.change} kg in 3 months` : "Holding steady these 3 months";
+}
+
+function Sparkline({ values }) {
+  const low = Math.min(...values), span = Math.max(...values) - low || 1;
+  const points = values.map((v, i) => [4 + (i * 112) / (values.length - 1), 30 - ((v - low) / span) * 24]);
+  const [x, y] = points.at(-1);
+  return (
+    <svg viewBox="0 0 120 36" className="h-9 min-w-0 flex-1" aria-hidden="true">
+      <polyline points={points.map((p) => p.join()).join(" ")} fill="none" stroke="#34d399" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={x} cy={y} r="3.5" fill="#34d399" />
+    </svg>
   );
 }
 
@@ -601,20 +620,19 @@ export default function ProgressTab({ db, setDb }) {
     return { lineSeries: series, startWeight: start, maxWeight: max, diffWeight: max - start };
   }, [filteredLog, selectedExercise]);
 
-  // KPIs
-  const { recent7, recent30 } = useMemo(() => {
-    const now = new Date();
-    let last7 = 0,
-      last30 = 0;
-    for (const w of filteredLog) {
-      const when = toDate(w?.date) || toDate(w?.endedAt) || toDate(w?.startedAt) || null;
-      if (!when) continue;
-      const diff = daysBetween(when, now);
-      if (diff <= 7) last7++;
-      if (diff <= 30) last30++;
-    }
-    return { recent7: last7, recent30: last30 };
-  }, [filteredLog]);
+  const today = localDay();
+  const trends = useMemo(() => strengthTrends(db, today), [db, today]);
+  const records = useMemo(() => recentRecords(db), [db]);
+  const chartRef = useRef(null);
+  const showChart = (name) => {
+    setSelectedExercise(name);
+    chartRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+  const recent30 = useMemo(
+    () => filteredLog.filter((w) => w?.date > addDays(today, -30) && w.date <= today).length,
+    [filteredLog, today]
+  );
+  const [weeks, setWeeks] = useState(12); // 0 = all time
 
   // Muscle Volume Calculation
   const muscleData = useMemo(() => {
@@ -629,7 +647,9 @@ export default function ProgressTab({ db, setDb }) {
       }
     });
 
+    const since = weeks ? addDays(today, -7 * weeks) : "";
     for (const w of filteredLog) {
+      if (since && !(w?.date > since)) continue;
       const exs = getExercisesFromWorkout(w);
       for (const ex of exs) {
         // only count if meaningful
@@ -681,9 +701,7 @@ export default function ProgressTab({ db, setDb }) {
         details: Object.entries(data.exercises).map(([exName, count]) => ({ exName, count })).sort((a, b) => b.count - a.count)
       }))
       .sort((a, b) => b.value - a.value);
-  }, [filteredLog, db?.exercises]);
-
-  const COLORS = ['#10b981', '#f59e0b', '#ec4899', '#3b82f6', '#8b5cf6', '#ef4444', '#06b6d4', '#84cc16'];
+  }, [filteredLog, db?.exercises, weeks, today]);
 
   if (filteredLog.length === 0) {
     return (
@@ -697,94 +715,83 @@ export default function ProgressTab({ db, setDb }) {
 
   return (
     <div className="space-y-5">
-      {/* KPIs */}
-      <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-2xl border border-zinc-800 bg-gradient-to-br from-zinc-900 to-zinc-900/40 p-4">
-          <p className="text-[11px] uppercase tracking-widest text-emerald-400/80 font-semibold">Last 7 Days</p>
-          <p className="mt-1.5 text-3xl font-bold text-zinc-100 tabular-nums">{recent7}</p>
-          <p className="text-[11px] text-zinc-500 mt-0.5">workout{recent7 === 1 ? '' : 's'}</p>
-        </div>
-        <div className="rounded-2xl border border-zinc-800 bg-gradient-to-br from-zinc-900 to-zinc-900/40 p-4">
-          <p className="text-[11px] uppercase tracking-widest text-emerald-400/80 font-semibold">Last 30 Days</p>
-          <p className="mt-1.5 text-3xl font-bold text-zinc-100 tabular-nums">{recent30}</p>
-          <p className="text-[11px] text-zinc-500 mt-0.5">workout{recent30 === 1 ? '' : 's'}</p>
-        </div>
+      <div>
+        <h1 className="text-2xl font-bold leading-tight tracking-tight text-zinc-50">{headline(trends)}</h1>
+        <p className="mt-1 text-sm text-zinc-400">{recent30} workout{recent30 === 1 ? "" : "s"} in the last 30 days</p>
       </div>
 
-      {/* Muscle Split Chart */}
-      {muscleData.length > 0 && (
-        <div className="space-y-4">
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 flex flex-col sm:flex-row items-center justify-between">
-            <div className="w-full sm:w-1/2">
-              <h3 className="text-[11px] uppercase tracking-widest text-emerald-400/80 font-semibold mb-1">Muscle Group Split</h3>
-              <p className="text-xs text-zinc-500 mb-4">Based on total sets logged</p>
-              <div className="space-y-2">
-                {muscleData.slice(0, 5).map((d, i) => (
-                  <div key={d.name} className="flex items-center justify-between text-sm">
-                    <div className="flex items-center gap-2">
-                      <div className="w-3 h-3 rounded-full" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
-                      <span>{d.name}</span>
-                    </div>
-                    <span className="font-semibold">{d.value} sets</span>
+      {trends.length > 0 && (
+        <section>
+          <h2 className="mb-2 text-sm text-zinc-500">Heaviest set each session, last 3 months</h2>
+          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 px-4">
+            {trends.map((t) => (
+              <button key={t.name} type="button" onClick={() => showChart(t.name)}
+                aria-label={`${t.name}: ${t.kg} kg, ${signed(t.change)} in 3 months. Show chart`}
+                className="flex w-full items-center gap-3 border-b border-zinc-800 py-3 text-left last:border-0">
+                <span className="w-28 shrink-0 text-sm leading-snug text-zinc-100">{t.name}</span>
+                <Sparkline values={t.points.map((p) => p.kg)} />
+                <span className="w-[76px] shrink-0 text-right tabular-nums">
+                  <span className="block font-semibold text-zinc-50">{t.kg} kg</span>
+                  <span className={`block text-sm ${t.change > 0 ? "text-emerald-300" : "text-zinc-400"}`}>{signed(t.change)}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {records.length > 0 && (
+        <section>
+          <h2 className="mb-2 text-sm text-zinc-500">Latest records</h2>
+          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 px-4 py-1">
+            {records.map((r) => (
+              <div key={r.name} className="flex items-center justify-between gap-3 py-2.5">
+                <div>
+                  <div className="text-[15px] text-zinc-100">{r.name}</div>
+                  <div className="text-sm text-zinc-500">{formatShortDate(r)}</div>
+                </div>
+                <div className="shrink-0 font-semibold tabular-nums text-zinc-50">{r.kg} kg × {r.reps}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section>
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="text-sm text-zinc-500">Sets per muscle</h2>
+          <div className="flex rounded-lg bg-zinc-900 p-0.5" role="group" aria-label="Period">
+            {[[4, "4 weeks"], [12, "12 weeks"], [0, "All"]].map(([n, text]) => (
+              <button key={n} type="button" aria-pressed={weeks === n} onClick={() => setWeeks(n)}
+                className={`rounded-md px-2.5 py-1.5 text-xs font-medium ${weeks === n ? "bg-zinc-700 text-zinc-50" : "text-zinc-400"}`}>{text}</button>
+            ))}
+          </div>
+        </div>
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 px-4 py-2">
+          {muscleData.length === 0 && <p className="py-3 text-sm text-zinc-400">No sets logged in this period.</p>}
+          {muscleData.map((m) => (
+            <details key={m.name} className="group py-1.5">
+              <summary className="grid cursor-pointer list-none grid-cols-[84px_1fr_36px] items-center gap-3 text-sm [&::-webkit-details-marker]:hidden">
+                <span className="text-zinc-100">{m.name}</span>
+                <span className="h-2.5 rounded-full bg-emerald-500" style={{ width: `${Math.max(3, (m.value / muscleData[0].value) * 100)}%` }} />
+                <span className="text-right tabular-nums text-zinc-400">{m.value}</span>
+              </summary>
+              <div className="space-y-1 pb-1 pt-2 text-sm text-zinc-400">
+                {m.details.map((ex) => (
+                  <div key={ex.exName} className="flex justify-between gap-3">
+                    <span>{shortName(ex.exName)}</span><span className="tabular-nums">{ex.count}</span>
                   </div>
                 ))}
               </div>
-            </div>
-            <div className="w-full sm:w-1/2 h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={muscleData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={60}
-                    outerRadius={80}
-                    paddingAngle={5}
-                    dataKey="value"
-                  >
-                    {muscleData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{ background: "#18181b", border: "1px solid #27272a", borderRadius: 8, color: "#f4f4f5" }}
-                    labelStyle={{ color: "#a1a1aa" }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          {/* Category Breakdown Details */}
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4">
-            <h3 className="text-[11px] uppercase tracking-widest text-emerald-400/80 font-semibold mb-4">Category Breakdown</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-              {muscleData.map((cat, i) => (
-                <div key={cat.name} className="p-3 rounded-xl bg-zinc-900/40 border border-zinc-800">
-                  <div className="flex items-center gap-2 mb-2 pb-2 border-b border-zinc-800">
-                    <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
-                    <span className="font-semibold text-sm">{cat.name}</span>
-                    <span className="text-xs text-zinc-400 ml-auto">{cat.value} sets</span>
-                  </div>
-                  <div className="space-y-1 text-xs text-zinc-400">
-                    {cat.details.map((ex, j) => (
-                      <div key={ex.exName} className="flex justify-between">
-                        <span className="truncate pr-2">{ex.exName}</span>
-                        <span className="font-medium">{ex.count}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+            </details>
+          ))}
         </div>
-      )}
+      </section>
 
       {/* TOP: Exercise selector + stats block */}
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4">
+      <div ref={chartRef} className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-[11px] uppercase tracking-widest text-emerald-400/80 font-semibold">Max Weight Progress</h3>
+          <h3 className="text-sm font-semibold text-zinc-200">Weight over time</h3>
           <select
             aria-label="Exercise to chart"
             value={selectedExercise}

@@ -285,45 +285,26 @@ export function RestTimerOverlay({ timer, onSkip, onTogglePause, onAdd }) {
   const pct = Math.max(0, Math.min(100, (remaining / total) * 100));
   const mm = Math.floor(remaining / 60);
   const ss = remaining % 60;
+  const button = "rounded-xl bg-zinc-200 px-3 py-3 text-sm font-semibold text-zinc-900 transition hover:bg-zinc-300";
   return (
     <div
       className="fixed left-0 right-0 z-40 px-3"
       style={{ bottom: "calc(72px + var(--safe-bottom, 0px))" }}
     >
-      <div className="mx-auto max-w-2xl rounded-2xl border border-emerald-500/40 bg-zinc-950/95 backdrop-blur-md shadow-2xl shadow-emerald-900/30 overflow-hidden">
-        <div className="h-1 bg-zinc-900">
-          <div
-            className="h-full bg-gradient-to-r from-emerald-400 to-emerald-600 transition-[width] duration-200 ease-linear"
-            style={{ width: `${pct}%` }}
-          />
+      <div className="mx-auto max-w-2xl overflow-hidden rounded-2xl bg-zinc-100 text-zinc-950 shadow-2xl shadow-black/60">
+        <div className="h-1 bg-zinc-300">
+          <div className="h-full bg-emerald-600 transition-[width] duration-200 ease-linear" style={{ width: `${pct}%` }} />
         </div>
-        <div className="px-4 py-3 flex items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="text-[11px] uppercase tracking-widest text-emerald-300 font-semibold">
-              {paused ? "Paused" : "Rest"}
-            </div>
-            <div className="text-2xl font-mono font-semibold text-zinc-100 tabular-nums leading-none mt-0.5">
-              {String(mm).padStart(2, "0")}:{String(ss).padStart(2, "0")}
-            </div>
-            {label && <div className="text-[11px] text-zinc-500 mt-0.5 truncate">{label}</div>}
+        <div className="flex items-center gap-3 py-2.5 pl-4 pr-2.5">
+          <div className="text-[26px] font-bold leading-none tracking-tight tabular-nums">{mm}:{String(ss).padStart(2, "0")}</div>
+          <div className="min-w-0 flex-1 text-xs leading-tight text-zinc-600">
+            {paused ? "Paused" : "Rest"}
+            {label && <div className="truncate">{label}</div>}
           </div>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={onAdd}
-              className="text-xs font-medium px-2.5 py-2 rounded-lg bg-zinc-800 text-zinc-200 hover:bg-zinc-700 transition"
-              title="Add 30 seconds"
-            >+30s</button>
-            <button
-              type="button"
-              onClick={onTogglePause}
-              className="text-xs font-medium px-2.5 py-2 rounded-lg bg-zinc-800 text-zinc-200 hover:bg-zinc-700 transition"
-            >{paused ? "Resume" : "Pause"}</button>
-            <button
-              type="button"
-              onClick={onSkip}
-              className="text-xs font-medium px-2.5 py-2 rounded-lg bg-emerald-500 text-zinc-950 hover:bg-emerald-400 transition"
-            >Skip</button>
+          <div className="flex shrink-0 gap-1.5">
+            <button type="button" onClick={onTogglePause} className={button} aria-label={paused ? "Resume rest" : "Pause rest"}>{paused ? "\u25B6\uFE0E" : "\u275A\u275A"}</button>
+            <button type="button" onClick={onAdd} className={button} aria-label="Add 15 seconds">+15s</button>
+            <button type="button" onClick={onSkip} className={button}>Skip</button>
           </div>
         </div>
       </div>

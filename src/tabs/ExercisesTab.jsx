@@ -1,19 +1,10 @@
 import React, { useMemo, useState } from "react";
 import { useDialog } from "@/components/Dialog";
+import Sheet, { SheetButton } from "@/components/Sheet";
+import { exerciseHistory, latestTopSets } from "@/lib/workout";
 
 const generateId = () =>
   Date.now().toString(36) + Math.random().toString(36).substring(2, 9);
-
-const CATEGORY_COLORS = {
-  Chest:     "bg-rose-500/15 text-rose-300 border-rose-500/30",
-  Back:      "bg-blue-500/15 text-blue-300 border-blue-500/30",
-  Legs:      "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  Shoulders: "bg-purple-500/15 text-purple-300 border-purple-500/30",
-  Arms:      "bg-pink-500/15 text-pink-300 border-pink-500/30",
-  Core:      "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  Cardio:    "bg-cyan-500/15 text-cyan-300 border-cyan-500/30",
-  Other:     "bg-zinc-700/40 text-zinc-300 border-zinc-700",
-};
 
 export default function ExercisesTab({ db, setDb }) {
   const { confirm, notify } = useDialog();
@@ -23,6 +14,10 @@ export default function ExercisesTab({ db, setDb }) {
   const [editValue, setEditValue] = useState("");
   const [editCategory, setEditCategory] = useState("Other");
   const [filter, setFilter] = useState("All");
+  const [query, setQuery] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [menu, setMenu] = useState(null); // { ex, view: "menu" | "history" }
+  const latest = useMemo(() => latestTopSets(db.log), [db.log]);
 
   const categories = ["Chest", "Back", "Legs", "Shoulders", "Arms", "Core", "Cardio", "Other"];
 
@@ -48,6 +43,7 @@ export default function ExercisesTab({ db, setDb }) {
     setDb(next);
     setNewExercise("");
     setNewCategory("Other");
+    setAdding(false);
   };
 
   const deleteExercise = async (id) => {
@@ -92,8 +88,10 @@ export default function ExercisesTab({ db, setDb }) {
   );
 
   const filtered = useMemo(
-    () => filter === "All" ? sortedExercises : sortedExercises.filter(ex => (ex.category || "Other") === filter),
-    [sortedExercises, filter]
+    () => sortedExercises.filter((ex) =>
+      (filter === "All" || (ex.category || "Other") === filter) &&
+      ex.name.toLowerCase().includes(query.trim().toLowerCase())),
+    [sortedExercises, filter, query]
   );
 
   const counts = useMemo(() => {
@@ -107,16 +105,28 @@ export default function ExercisesTab({ db, setDb }) {
   }, [sortedExercises]);
 
   return (
-    <div className="space-y-5">
-      {/* Add new exercise */}
-      <div className="rounded-2xl bg-gradient-to-br from-zinc-900 to-zinc-900/40 border border-zinc-800 p-4">
-        <div className="text-[11px] uppercase tracking-widest text-emerald-400/80 font-semibold mb-3">
-          Add exercise
-        </div>
+    <div className="space-y-4">
+      <div className="flex gap-2">
+        <input
+          type="search"
+          aria-label="Search exercises"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={`Search ${sortedExercises.length} exercises`}
+          className="min-w-0 flex-1 rounded-xl border border-zinc-800 bg-zinc-900 px-3.5 py-3 text-base text-zinc-100 placeholder-zinc-500 outline-none focus:border-emerald-500"
+        />
+        <button type="button" aria-expanded={adding} onClick={() => setAdding((v) => !v)} className="rounded-xl bg-zinc-800 px-5 text-sm font-semibold text-zinc-100 hover:bg-zinc-700">
+          {adding ? "Close" : "Add"}
+        </button>
+      </div>
+
+      {adding && (
+      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4">
         <div className="space-y-2">
           <input
             aria-label="New exercise name"
             type="text"
+            autoFocus
             value={newExercise}
             onChange={(e) => setNewExercise(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && addExercise()}
@@ -142,10 +152,11 @@ export default function ExercisesTab({ db, setDb }) {
           </div>
         </div>
       </div>
+      )}
 
       {/* Filter chips */}
       {sortedExercises.length > 0 && (
-        <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-thin">
+        <div className="flex gap-1.5 overflow-x-auto -mx-4 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {["All", ...categories].map(c => {
             const active = filter === c;
             const count = counts[c] || 0;
@@ -172,21 +183,21 @@ export default function ExercisesTab({ db, setDb }) {
         <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/30 px-6 py-12 text-center">
           <div className="text-4xl mb-3">💪</div>
           <div className="text-zinc-200 font-semibold mb-1">
-            {sortedExercises.length === 0 ? "No exercises yet" : `No ${filter} exercises`}
+            {sortedExercises.length === 0 ? "No exercises yet" : "No exercises found"}
           </div>
           <div className="text-sm text-zinc-500">
-            {sortedExercises.length === 0 ? "Add your first one above to start building your library." : "Try another category or add one."}
+            {sortedExercises.length === 0 ? "Tap Add to create your first one." : "Try another name or category."}
           </div>
         </div>
       ) : (
-        <ul className="space-y-2">
+        <ul>
           {filtered.map((ex) => (
             <li
               key={ex.id}
-              className="group rounded-xl bg-zinc-900/80 border border-zinc-800 hover:border-zinc-700 px-4 py-3 transition"
+              className="border-b border-zinc-800/70"
             >
               {editingId === ex.id ? (
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-2 py-3">
                   <input
                     aria-label="Exercise name"
                     type="text"
@@ -216,29 +227,45 @@ export default function ExercisesTab({ db, setDb }) {
                   </div>
                 </div>
               ) : (
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                    <span className={`shrink-0 text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-full border font-medium ${CATEGORY_COLORS[ex.category || "Other"]}`}>
-                      {ex.category || "Other"}
-                    </span>
-                    <span className="text-zinc-100 font-medium truncate">{ex.name}</span>
-                  </div>
-                  <div className="flex gap-1 opacity-60 group-hover:opacity-100 transition">
-                    <button
-                      onClick={() => startEdit(ex)}
-                      className="text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 text-xs px-2.5 py-1.5 rounded-lg transition"
-                    >Edit</button>
-                    <button
-                      onClick={() => deleteExercise(ex.id)}
-                      className="text-red-400 hover:text-red-300 hover:bg-red-500/10 text-xs px-2.5 py-1.5 rounded-lg transition"
-                    >Delete</button>
-                  </div>
-                </div>
+                <button type="button" onClick={() => setMenu({ ex, view: "menu" })} className="flex w-full items-center gap-3 py-3.5 text-left">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-zinc-100">{ex.name}</span>
+                    <span className="text-sm text-zinc-500">{ex.category || "Other"}</span>
+                  </span>
+                  <span className="shrink-0 text-sm tabular-nums text-zinc-400">{topSetText(latest.get(ex.name.toLowerCase().trim()))}</span>
+                  <span aria-hidden="true" className="text-lg text-zinc-500">›</span>
+                </button>
               )}
             </li>
           ))}
         </ul>
       )}
+
+      {menu && (
+        <Sheet title={menu.ex.name} subtitle={menu.ex.category || "Other"} onClose={() => setMenu(null)}>
+          {menu.view === "history" ? <History log={db.log} ex={menu.ex} /> : (
+            <>
+              <SheetButton onClick={() => setMenu({ ...menu, view: "history" })}>See history</SheetButton>
+              <SheetButton onClick={() => { startEdit(menu.ex); setMenu(null); }}>Edit name or category</SheetButton>
+              <SheetButton danger onClick={() => { const { id } = menu.ex; setMenu(null); deleteExercise(id); }}>Delete</SheetButton>
+            </>
+          )}
+          <SheetButton className="text-zinc-400" onClick={() => setMenu(null)}>{menu.view === "history" ? "Close" : "Cancel"}</SheetButton>
+        </Sheet>
+      )}
     </div>
   );
+}
+
+const topSetText = (s) => (s ? `${s.kg} kg × ${s.reps}` : "");
+
+function History({ log, ex }) {
+  const sessions = exerciseHistory(log, { exerciseId: ex.id, name: ex.name });
+  if (!sessions.length) return <p className="border-t border-zinc-800 py-4 text-zinc-400">Not logged yet.</p>;
+  return sessions.map((h) => (
+    <div key={h.date} className="border-t border-zinc-800 py-3">
+      <div className="text-sm text-zinc-400">{new Date(h.date + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</div>
+      <div className="tabular-nums">{h.sets.map((x) => `${x.kg}×${x.reps}`).join(", ")}</div>
+    </div>
+  ));
 }

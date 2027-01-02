@@ -24,7 +24,7 @@ const RECHECK_MIN_GAP_MS = 30_000; // don't re-read the cloud on every focus
 const EMPTY_DB = { exercises: [], programs: [], log: [], progress: [], activeProgramId: null };
 
 const TAB_TITLES = {
-  log: "Today's Workout",
+  log: "Today",
   schedule: "Schedule",
   progress: "Progress",
   program: "Programs",
@@ -183,7 +183,7 @@ function Shell({ user }) {
             <Logo size={36} />
             <div className="leading-tight">
               <div className="text-[15px] tracking-tight text-zinc-100"><Wordmark /></div>
-              <div className="text-[11px] uppercase tracking-widest text-zinc-500">{TAB_TITLES[activeTab]}</div>
+              <div className="text-xs text-zinc-500">{TAB_TITLES[activeTab]}</div>
             </div>
           </div>
           <SyncStatus sync={sync} user={user} onSyncNow={reconcile} />
@@ -194,7 +194,7 @@ function Shell({ user }) {
       <main className="mx-auto max-w-2xl px-4 pt-4 pb-24">
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsContent value="log">
-            <LogTab db={db} setDb={setDb} startRest={restTimer.startRest} />
+            <LogTab db={db} setDb={setDb} startRest={restTimer.startRest} skipRest={restTimer.skipRest} />
           </TabsContent>
           <TabsContent value="schedule">
             <ScheduleTab db={db} setDb={setDb} />
@@ -226,7 +226,7 @@ function Shell({ user }) {
         timer={restTimer.timer}
         onSkip={restTimer.skipRest}
         onTogglePause={restTimer.togglePause}
-        onAdd={() => restTimer.addSeconds(30)}
+        onAdd={() => restTimer.addSeconds(15)}
       />
       {restTimer.letsGo && <LetsGoFlash />}
     </div>

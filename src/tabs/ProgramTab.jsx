@@ -2,8 +2,9 @@
 import React, { useMemo, useState } from "react";
 import { localIso } from "@/lib/dates";
 import { useDialog } from "@/components/Dialog";
+import Sheet, { SheetButton } from "@/components/Sheet";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
@@ -25,107 +26,89 @@ const weeksBetween = (startIso, endIso = localIso()) => {
 
 // --- Sub-components ---
 
+const month = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+const fullDate = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+
+/** "Oct – Dec 2026", or "from Sep 2026" when it has no end yet. */
+function period(p) {
+  if (!p.startDate) return "no start date";
+  const from = month(p.startDate);
+  if (!p.endDate || p.endDate > localIso()) return `from ${from}`;
+  const to = month(p.endDate);
+  return from === to ? from : `${from.slice(-4) === to.slice(-4) ? from.slice(0, -5) : from} – ${to}`;
+}
+const countOf = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
 function ProgramList({ programs, activeProgramId, onSelect, onCreate, onSetActive, onDelete }) {
+  const [menuFor, setMenuFor] = useState(null);
+  const active = programs.find((p) => p.id === activeProgramId) || null;
+  const others = programs
+    .filter((p) => p !== active)
+    .sort((a, b) => (b.startDate || "").localeCompare(a.startDate || ""));
+  const week = active?.startDate ? weeksBetween(active.startDate) + 1 : null;
+  const weeks = active?.startDate && active.endDate ? weeksBetween(active.startDate, active.endDate) + 1 : null;
+  const act = (fn) => { const id = menuFor.id; setMenuFor(null); fn(id); };
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-white">Your Programs</h2>
-        <Button onClick={onCreate} className="bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold shadow-sm shadow-emerald-900/30">
-          + New Program
-        </Button>
-      </div>
-
-      {programs.length === 0 ? (
-        <div className="text-center py-10 text-zinc-500 border border-dashed border-zinc-800 rounded-lg">
-          <p>No programs found.</p>
-          <Button variant="link" onClick={onCreate} className="text-emerald-400 mt-2">
-            Create your first program
-          </Button>
-        </div>
+      {active ? (
+        <section className="rounded-2xl border border-emerald-500/30 bg-zinc-900/60 p-5">
+          <div className="text-sm font-semibold text-emerald-300">
+            Current{week ? `, week ${weeks ? Math.min(week, weeks) : week}${weeks ? ` of ${weeks}` : ""}` : ""}
+          </div>
+          <h1 className="mt-1 text-2xl font-bold leading-tight tracking-tight text-zinc-50">{active.name}</h1>
+          {weeks && (
+            <div className="mt-3 h-1 overflow-hidden rounded-full bg-zinc-800" aria-hidden="true">
+              <div className="h-full bg-emerald-500" style={{ width: `${Math.min(100, (week / weeks) * 100)}%` }} />
+            </div>
+          )}
+          <ul className="mt-3">
+            {(active.days || []).map((d) => (
+              <li key={d.id} className="flex justify-between gap-3 border-b border-zinc-800 py-3 last:border-0">
+                <span className="text-zinc-100">{d.name}</span>
+                <span className="shrink-0 text-zinc-400">{countOf(d.items?.length || 0, "exercise")}</span>
+              </li>
+            ))}
+          </ul>
+          {active.endDate && <div className="mt-2 text-sm text-zinc-400">Ends {fullDate(active.endDate)}</div>}
+          <div className="mt-4 flex gap-2">
+            <button type="button" onClick={() => onSelect(active.id)} className="flex-1 rounded-xl bg-zinc-800 py-3 text-sm font-semibold text-zinc-100 hover:bg-zinc-700">Edit program</button>
+            <button type="button" onClick={onCreate} className="flex-1 rounded-xl bg-zinc-800 py-3 text-sm font-semibold text-zinc-100 hover:bg-zinc-700">New program</button>
+          </div>
+        </section>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {programs.map((p) => {
-            const isActive = p.id === activeProgramId;
+        <section className="rounded-2xl border border-dashed border-zinc-800 px-6 py-10 text-center">
+          <p className="text-zinc-300">{programs.length ? "No program is active. Pick one below, or start a new one." : "No programs yet."}</p>
+          <button type="button" onClick={onCreate} className="mt-4 rounded-xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-zinc-950 hover:bg-emerald-400">New program</button>
+        </section>
+      )}
 
-            // Duration Logic
-            let durationLabel = "No start date";
-            if (p.startDate) {
-              if (isActive) {
-                const w = weeksBetween(p.startDate) + 1;
-                durationLabel = `Current • Week ${w}`;
-              } else if (p.endDate) {
-                const w = weeksBetween(p.startDate, p.endDate) + 1;
-                durationLabel = `Completed • ran for ${w} week${w === 1 ? '' : 's'}`;
-              } else {
-                // Fallback for old/inactive programs without end date
-                durationLabel = `Started ${p.startDate}`;
-              }
-            }
+      {others.length > 0 && (
+        <section>
+          <h2 className="mb-1 text-sm text-zinc-500">Other programs</h2>
+          {others.map((p) => (
+            <button key={p.id} type="button" onClick={() => setMenuFor(p)} className="flex w-full items-center justify-between gap-3 border-b border-zinc-800/70 py-3.5 text-left">
+              <span>
+                <span className="block text-zinc-100">{p.name}</span>
+                <span className="text-sm text-zinc-500">{countOf(p.days?.length || 0, "day")}, {period(p)}</span>
+              </span>
+              <span aria-hidden="true" className="text-lg text-zinc-500">›</span>
+            </button>
+          ))}
+        </section>
+      )}
 
-            return (
-              <Card
-                key={p.id}
-                className={`bg-zinc-900/60 border-zinc-800 hover:border-zinc-700 transition cursor-pointer group ${isActive ? 'ring-1 ring-emerald-500/60 border-emerald-500/30' : ''}`}
-                onClick={() => onSelect(p.id)}
-              >
-                <CardHeader>
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <CardTitle className="text-white text-xl">{p.name}</CardTitle>
-                      <CardDescription className="text-zinc-400 mt-1">
-                        {p.days?.length || 0} Days • {durationLabel}
-                      </CardDescription>
-                    </div>
-                    {isActive && (
-                      <span className="bg-emerald-500/15 text-emerald-300 text-[11px] uppercase tracking-wider font-semibold px-2 py-1 rounded-full border border-emerald-500/40">
-                        Active
-                      </span>
-                    )}
-                  </div>
-                </CardHeader>
-                <CardFooter className="flex justify-between pt-0">
-                  <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-8 border-zinc-700 text-zinc-300 hover:bg-zinc-800 hover:text-white"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onSelect(p.id);
-                      }}
-                    >
-                      Edit
-                    </Button>
-                    {!isActive && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-8 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onSetActive(p.id);
-                        }}
-                      >
-                        Set Active
-                      </Button>
-                    )}
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="h-8 text-red-400 hover:text-red-300 hover:bg-red-900/20 opacity-0 group-hover:opacity-100 transition-opacity"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDelete(p.id);
-                    }}
-                  >
-                    Delete
-                  </Button>
-                </CardFooter>
-              </Card>
-            );
-          })}
-        </div>
+      {active && (
+        <button type="button" onClick={() => onDelete(active.id)} className="block w-full py-3 text-sm font-medium text-zinc-500 hover:text-red-300">Delete current program</button>
+      )}
+
+      {menuFor && (
+        <Sheet title={menuFor.name} subtitle={`${countOf(menuFor.days?.length || 0, "day")}, ${period(menuFor)}`} onClose={() => setMenuFor(null)}>
+          <SheetButton onClick={() => act(onSetActive)}>Make this the current program</SheetButton>
+          <SheetButton onClick={() => act(onSelect)}>View or edit</SheetButton>
+          <SheetButton danger onClick={() => act(onDelete)}>Delete</SheetButton>
+          <SheetButton className="text-zinc-400" onClick={() => setMenuFor(null)}>Cancel</SheetButton>
+        </Sheet>
       )}
     </div>
   );
