@@ -9,7 +9,7 @@ import ExercisesTab from "./tabs/ExercisesTab";
 import ScheduleTab from "./tabs/ScheduleTab";
 import SignIn from "./components/SignIn";
 import { DialogProvider } from "./components/Dialog";
-import { LogoBarbell } from "./components/LogoLab";
+import { LogoBarbell } from "./components/LogoBarbell";
 import { useRestTimer, RestTimerOverlay, LetsGoFlash } from "./components/RestTimer";
 import { runMigrations } from "./migrations";
 

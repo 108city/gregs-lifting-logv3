@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { signInWithGoogle } from "@/firebaseClient";
-import { LogoBarbell } from "./LogoLab";
+import { LogoBarbell } from "./LogoBarbell";
 
 // Shown when nobody is signed in. After a sign-in attempt that didn't complete,
 // `onSkip` lets the app open anyway, so a sign-in problem never locks the owner

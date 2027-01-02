@@ -254,8 +254,8 @@ function fireNotification(t) {
     if (!document.hidden) return; // don't double-up alerts when user is already looking
     new Notification("Let's go! 💪", {
       body: t.label ? `${t.label} — rest complete` : "Rest complete",
-      icon: "/icons/icon-192.png",
-      badge: "/icons/icon-192.png",
+      icon: "/icons/dumbbell-192.png",
+      badge: "/icons/dumbbell-badge-96.png",
       tag: "lifting-log-rest",
       renotify: true,
     });
