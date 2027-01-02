@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { signInWithGoogle } from "@/firebaseClient";
-import { LogoBarbell } from "./LogoBarbell";
+import { Logo, Wordmark } from "./Logo";
 
 // Shown when nobody is signed in. After a sign-in attempt that didn't complete,
 // `onSkip` lets the app open anyway, so a sign-in problem never locks the owner
@@ -32,10 +32,8 @@ export default function SignIn({ onSkip }) {
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 flex items-center justify-center px-6">
       <div className="w-full max-w-sm text-center">
-        <div className="mx-auto h-16 w-16 rounded-2xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-900/40 text-zinc-950">
-          <LogoBarbell size={38} />
-        </div>
-        <h1 className="mt-5 text-2xl font-semibold tracking-tight">Lifting Log</h1>
+        <div className="mx-auto w-16"><Logo size={64} /></div>
+        <h1 className="mt-5 text-2xl tracking-tight"><Wordmark /></h1>
         <p className="mt-1 text-sm text-zinc-400">Sign in to load and sync your training.</p>
 
         <button

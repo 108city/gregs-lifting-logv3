@@ -2,6 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Inter, as in BodyOS. Self-hosted so it works offline. */
+@font-face {
+  font-family: "Inter Variable";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2");
+}
+
 :root {
   color-scheme: dark;
   --safe-bottom: env(safe-area-inset-bottom, 0px);

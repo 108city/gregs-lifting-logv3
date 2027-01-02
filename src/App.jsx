@@ -9,7 +9,7 @@ import ExercisesTab from "./tabs/ExercisesTab";
 import ScheduleTab from "./tabs/ScheduleTab";
 import SignIn from "./components/SignIn";
 import { DialogProvider } from "./components/Dialog";
-import { LogoBarbell } from "./components/LogoBarbell";
+import { Logo, Wordmark } from "./components/Logo";
 import { useRestTimer, RestTimerOverlay, LetsGoFlash } from "./components/RestTimer";
 import { runMigrations } from "./migrations";
 
@@ -180,11 +180,9 @@ function Shell({ user }) {
       <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur supports-[backdrop-filter]:bg-zinc-950/70 pt-[var(--safe-top)]">
         <div className="mx-auto max-w-2xl flex items-center justify-between px-4 h-14">
           <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-900/40 text-zinc-950">
-              <LogoBarbell size={22} />
-            </div>
+            <Logo size={36} />
             <div className="leading-tight">
-              <div className="text-[15px] font-semibold tracking-tight text-zinc-100">Lifting Log</div>
+              <div className="text-[15px] tracking-tight text-zinc-100"><Wordmark /></div>
               <div className="text-[11px] uppercase tracking-widest text-zinc-500">{TAB_TITLES[activeTab]}</div>
             </div>
           </div>

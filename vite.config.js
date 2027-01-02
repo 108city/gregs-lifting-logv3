@@ -12,7 +12,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       manifest: false, // public/manifest.json is the manifest
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,json}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,json,woff2}'],
         // Always fetched fresh, so a reinstall picks up the current icon.
         globIgnores: ['**/node_modules/**/*', 'manifest.json'],
         navigateFallback: '/index.html',
