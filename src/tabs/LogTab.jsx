@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import PlateCalculator from "@/components/PlateCalculator";
 import { buildExerciseIndex } from "@/lib/inbodyWebhook";
 import { pushToInbody } from "@/lib/inbodyPush";
+import { timesForSave } from "@/lib/sessionTimes";
 import { localIso } from "@/lib/dates";
 
 const todayIso = () => localIso();
@@ -246,6 +247,7 @@ export default function LogTab({ db, setDb, startRest = () => {} }) {
       // Auto-save preserves a previously-ended workout's completed flag.
       // It only marks completed:false for in-progress entries.
       completed: wasCompleted,
+      ...timesForSave({ id, date, existing: log[existingIdx] }),
       entries: working.entries.map((e) => ({
         exerciseId: e.exerciseId,
         exerciseName: e.exerciseName,
@@ -291,7 +293,7 @@ export default function LogTab({ db, setDb, startRest = () => {} }) {
       programId: activeProgram.id,
       dayId: day.id,
       completed: true,
-      endedAt: new Date().toISOString(),
+      ...timesForSave({ id, date, existing: log[existingIdx], ending: true }),
       entries: working.entries.map((e) => ({
         exerciseId: e.exerciseId,
         exerciseName: e.exerciseName,

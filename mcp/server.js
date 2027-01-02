@@ -11,6 +11,7 @@ import {
   findExercise, resolveExercise, resolveExercises, resolveProgram, findDay, resolveDay,
   activateProgram, buildItems, summarizeDay, summarizeProgram, summarizeWorkout,
 } from "./model.js";
+import { timesForSave } from "../src/lib/sessionTimes.js";
 
 const INSTRUCTIONS = `This server edits Greg's Lifting Log — his personal workout-tracking app.
 
@@ -352,7 +353,7 @@ export function buildServer({ store, pushWorkout = null }) {
 
   tool("log_workout", {
     title: "Log a workout",
-    description: "Record a lifting session (e.g. one the user forgot to log). Replaces an existing entry with the same id, or the same date + program day, instead of duplicating. Completed workouts are mirrored to BodyOS, which ticks the matching planned day.",
+    description: "Record a lifting session (e.g. one the user forgot to log). Replaces an existing entry with the same id, or the same date + program day, instead of duplicating. Completed workouts are mirrored to BodyOS, which ticks the planned lift on that date if its name matches. Re-saving an existing workout keeps its original times.",
     inputSchema: {
       date,
       program: z.string().optional().describe("Program name or id the session came from"),
@@ -385,11 +386,13 @@ export function buildServer({ store, pushWorkout = null }) {
       if (idx < 0 && programId && dayId) {
         idx = data.log.findIndex((w) => w.date === d && w.programId === programId && w.dayId === dayId);
       }
+      const existing = idx >= 0 ? data.log[idx] : null;
+      const workoutId = existing?.id || genId();
       const workout = {
-        id: idx >= 0 ? data.log[idx].id : genId(),
+        id: workoutId,
         date: d, programId, dayId,
         completed,
-        ...(completed ? { endedAt: new Date().toISOString() } : {}),
+        ...timesForSave({ id: workoutId, date: d, existing, ending: completed }),
         entries: entries.map((e) => {
           const ex = exMap.get(e.exercise);
           return { exerciseId: ex.id, exerciseName: ex.name, rating: e.rating ?? null, sets: e.sets.map((s) => ({ reps: s.reps, kg: s.kg })) };

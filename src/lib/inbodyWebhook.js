@@ -3,6 +3,8 @@
 // Maps a completed workout to the BodyOS (InBody Dashboard) webhook payload.
 // Pure — shared by the browser (inbodyPush.js) and the server (mcp/, scripts/).
 
+import { knownTimes } from "./sessionTimes.js";
+
 /**
  * Convert a single completed workout (db.log entry) into the InBody payload shape.
  * @param {object} workout - one entry from db.log
@@ -11,7 +13,6 @@
 export function toInbodyPayload(workout, ctx = {}) {
   const exercisesById = ctx.exercisesById || new Map();
 
-  const { startedAtIso, endedAtIso } = deriveTimes(workout);
 
   // Flatten entries[].sets[] into a single ordered array of sets.
   const sets = [];
@@ -32,8 +33,8 @@ export function toInbodyPayload(workout, ctx = {}) {
 
   return {
     external_id: workout.id,
-    started_at: startedAtIso,
-    ended_at: endedAtIso,
+    date: workout.date,
+    ...payloadTimes(workout),
     notes: undefined, // no notes field in this app
     sets,
     raw: {
@@ -51,35 +52,14 @@ export function toInbodyPayload(workout, ctx = {}) {
   };
 }
 
-function deriveTimes(workout) {
-  const isoDate = typeof workout.date === "string" ? workout.date : null;
-
-  if (workout.endedAt) {
-    const ended = new Date(workout.endedAt);
-    if (!Number.isNaN(ended.getTime())) {
-      const started = new Date(ended.getTime() - 60 * 60 * 1000); // 1h before
-      return {
-        startedAtIso: started.toISOString(),
-        endedAtIso: ended.toISOString(),
-      };
-    }
-  }
-
-  // Legacy entries: only have a date (YYYY-MM-DD). Use 11:00–12:00 UTC.
-  if (isoDate) {
-    return {
-      startedAtIso: `${isoDate}T11:00:00Z`,
-      endedAtIso: `${isoDate}T12:00:00Z`,
-    };
-  }
-
-  // Last-resort fallback — should be unreachable if upstream filters
-  // for valid completed workouts.
-  const now = new Date();
-  return {
-    startedAtIso: new Date(now.getTime() - 60 * 60 * 1000).toISOString(),
-    endedAtIso: now.toISOString(),
-  };
+/**
+ * Only times that fit the workout's date, never invented ones. With no end
+ * time, BodyOS keeps what it has stored, or falls back to `date`.
+ */
+function payloadTimes(workout) {
+  const { startedAt, endedAt } = knownTimes(workout);
+  if (!endedAt) return {};
+  return { ...(startedAt ? { started_at: startedAt } : {}), ended_at: endedAt };
 }
 
 function lookupCategory(entry, exercisesById) {
